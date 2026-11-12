@@ -100,7 +100,7 @@ public class NetherBoats {
     private void livingIncomingDamage(LivingIncomingDamageEvent event) {
         LivingEntity source = event.getEntity();
         Entity vehicle = source.getVehicle();
-        if(vehicle instanceof ModBoatEntity || vehicle instanceof ModChestBoatEntity) {
+        if((vehicle instanceof ModBoatEntity || vehicle instanceof ModChestBoatEntity) && event.getSource() == source.damageSources().lava()) {
             source.clearFire();
             event.setCanceled(true);
         }
