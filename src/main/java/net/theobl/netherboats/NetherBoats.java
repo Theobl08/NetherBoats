@@ -1,24 +1,19 @@
 package net.theobl.netherboats;
 
 import com.mojang.logging.LogUtils;
-import net.minecraft.client.model.object.boat.BoatModel;
-import net.minecraft.client.renderer.entity.BoatRenderer;
-import net.minecraft.client.renderer.entity.EntityRenderers;
-import net.minecraft.core.dispenser.BoatDispenseItemBehavior;
+import net.minecraft.core.dispenser.DispenseBehaviorIds;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.vehicle.boat.AbstractBoat;
 import net.minecraft.world.item.*;
-import net.minecraft.world.level.block.DispenserBlock;
-import net.neoforged.api.distmarker.Dist;
+import net.minecraft.world.level.storage.loot.providers.number.ints.ContextIntProviders;
 import net.neoforged.bus.api.IEventBus;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.ModContainer;
-import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.fml.config.ModConfig;
-import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
 import net.neoforged.fml.event.lifecycle.FMLCommonSetupEvent;
-import net.neoforged.neoforge.client.event.EntityRenderersEvent;
 import net.neoforged.neoforge.common.NeoForge;
 import net.neoforged.neoforge.event.BuildCreativeModeTabContentsEvent;
 import net.neoforged.neoforge.event.entity.living.LivingIncomingDamageEvent;
@@ -27,6 +22,8 @@ import net.neoforged.neoforge.registries.DeferredItem;
 import net.neoforged.neoforge.registries.DeferredRegister;
 import net.theobl.netherboats.entity.*;
 import org.slf4j.Logger;
+
+import java.util.function.Supplier;
 
 import static net.minecraft.world.item.CreativeModeTab.TabVisibility.PARENT_AND_SEARCH_TABS;
 
@@ -41,17 +38,10 @@ public class NetherBoats {
     // Create a Deferred Register to hold Items which will all be registered under the "netherboats" namespace
     public static final DeferredRegister.Items ITEMS = DeferredRegister.createItems(MODID);
 
-    public static final DeferredItem<Item> CRIMSON_BOAT = ITEMS.registerItem("crimson_boat",
-            p -> new BoatItem(ModEntities.CRIMSON_BOAT.get(), p), p -> p.stacksTo(1));
-
-    public static final DeferredItem<Item> CRIMSON_CHEST_BOAT = ITEMS.registerItem("crimson_chest_boat",
-            p -> new BoatItem(ModEntities.CRIMSON_CHEST_BOAT.get(), p), p -> p.stacksTo(1));
-
-    public static final DeferredItem<Item> WARPED_BOAT = ITEMS.registerItem("warped_boat",
-            p -> new BoatItem(ModEntities.WARPED_BOAT.get(), p), p-> p.stacksTo(1));
-
-    public static final DeferredItem<Item> WARPED_CHEST_BOAT = ITEMS.registerItem("warped_chest_boat",
-            p -> new BoatItem(ModEntities.WARPED_CHEST_BOAT.get(), p), p ->p.stacksTo(1));
+    public static final DeferredItem<Item> CRIMSON_BOAT = registerBoat("crimson_boat", ModEntities.CRIMSON_BOAT);
+    public static final DeferredItem<Item> CRIMSON_CHEST_BOAT = registerBoat("crimson_chest_boat", ModEntities.CRIMSON_CHEST_BOAT);
+    public static final DeferredItem<Item> WARPED_BOAT = registerBoat("warped_boat", ModEntities.WARPED_BOAT);
+    public static final DeferredItem<Item> WARPED_CHEST_BOAT = registerBoat("warped_chest_boat", ModEntities.WARPED_CHEST_BOAT);
 
     // The constructor for the mod class is the first code that is run when your mod is loaded.
     // FML will recognize some parameter types like IEventBus or ModContainer and pass them in automatically.
@@ -78,12 +68,7 @@ public class NetherBoats {
     private void commonSetup(final FMLCommonSetupEvent event) {
         // Some common setup code
         LOGGER.info("Registering Crimson and Warped boats");
-        event.enqueueWork(() -> {
-            DispenserBlock.registerBehavior(CRIMSON_BOAT, new BoatDispenseItemBehavior(ModEntities.CRIMSON_BOAT.get()));
-            DispenserBlock.registerBehavior(WARPED_BOAT, new BoatDispenseItemBehavior(ModEntities.WARPED_BOAT.get()));
-            DispenserBlock.registerBehavior(CRIMSON_CHEST_BOAT, new BoatDispenseItemBehavior(ModEntities.CRIMSON_CHEST_BOAT.get()));
-            DispenserBlock.registerBehavior(WARPED_CHEST_BOAT, new BoatDispenseItemBehavior(ModEntities.WARPED_CHEST_BOAT.get()));
-        });
+        event.enqueueWork(() -> {});
     }
 
     // Add the example block item to the building blocks tab
@@ -113,24 +98,11 @@ public class NetherBoats {
         LOGGER.info("Welcome to a world with nether boats !");
     }
 
-    // You can use EventBusSubscriber to automatically register all static methods in the class annotated with @SubscribeEvent
-    @EventBusSubscriber(modid = MODID, value = Dist.CLIENT)
-    public static class ClientModEvents {
-        @SubscribeEvent
-        public static void onClientSetup(FMLClientSetupEvent event) {
-            // Some client setup code
-            EntityRenderers.register(ModEntities.CRIMSON_BOAT.get(), context -> new BoatRenderer(context, ModModelLayers.CRIMSON_BOAT_LAYER));
-            EntityRenderers.register(ModEntities.CRIMSON_CHEST_BOAT.get(), context -> new BoatRenderer(context, ModModelLayers.CRIMSON_CHEST_BOAT_LAYER));
-            EntityRenderers.register(ModEntities.WARPED_BOAT.get(), context -> new BoatRenderer(context, ModModelLayers.WARPED_BOAT_LAYER));
-            EntityRenderers.register(ModEntities.WARPED_CHEST_BOAT.get(), context -> new BoatRenderer(context, ModModelLayers.WARPED_CHEST_BOAT_LAYER));
-        }
-
-        @SubscribeEvent
-        public static void registerLayer(EntityRenderersEvent.RegisterLayerDefinitions event){
-            event.registerLayerDefinition(ModModelLayers.CRIMSON_BOAT_LAYER, BoatModel::createBoatModel);
-            event.registerLayerDefinition(ModModelLayers.WARPED_BOAT_LAYER, BoatModel::createBoatModel);
-            event.registerLayerDefinition(ModModelLayers.CRIMSON_CHEST_BOAT_LAYER, BoatModel::createChestBoatModel);
-            event.registerLayerDefinition(ModModelLayers.WARPED_CHEST_BOAT_LAYER, BoatModel::createChestBoatModel);
-        }
+    private static <T extends AbstractBoat> DeferredItem<Item> registerBoat(String name, Supplier<EntityType<T>> type) {
+        return ITEMS.registerItem(
+                name,
+                BoatItem::new,
+                p -> p.cookingFuel(ContextIntProviders.COOKING_TIME_BOATS).stacksTo(1).spawns(type.get()).dispensed(DispenseBehaviorIds.BOAT)
+        );
     }
 }

@@ -1,13 +1,13 @@
 package net.theobl.netherboats.entity;
 
+import net.minecraft.core.Holder;
 import net.minecraft.world.entity.EntityDimensions;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.vehicle.boat.AbstractChestBoat;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.material.FluidState;
+import net.minecraft.world.level.material.Fluid;
 import net.minecraft.world.level.material.Fluids;
-import net.neoforged.neoforge.fluids.FluidType;
 import net.theobl.netherboats.Config;
 import java.util.function.Supplier;
 
@@ -27,16 +27,9 @@ public class ModChestBoatEntity extends AbstractChestBoat {
         return Config.canNetherBoatUsedOnLava;
     }
 
-
     @Override
-    public boolean canBoatInFluid(FluidState state) {
-        return state.supportsBoating(this) ||
-                (state.getFluidType().equals(Fluids.LAVA.getFluidType()) && Config.canNetherBoatUsedOnLava);
-    }
-
-    @Override
-    public boolean canBoatInFluid(FluidType type) {
-        return type.supportsBoating(this) ||
-                (type.equals(Fluids.LAVA.getFluidType()) && Config.canNetherBoatUsedOnLava);
+    public boolean canBoatInFluid(Holder<Fluid> fluid) {
+        return super.canBoatInFluid(fluid) ||
+                (fluid.value().defaultFluidState().is(Fluids.LAVA) && Config.canNetherBoatUsedOnLava);
     }
 }
